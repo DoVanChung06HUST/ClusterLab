@@ -16,6 +16,9 @@ dev = [
     "pyinstaller>=6.11",
 ]
 
+[project.gui-scripts]
+clusterlab = "clusterlab.main:main"
+
 [build-system]
 requires = ["setuptools>=61"]
 build-backend = "setuptools.build_meta"

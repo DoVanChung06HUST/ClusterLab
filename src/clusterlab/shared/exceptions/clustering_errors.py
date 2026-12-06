@@ -19,3 +19,7 @@ class InvalidDataError(ClusteringError, ValueError):
 
 class EmptyClusterError(ClusteringError):
     """Không khôi phục được phân hoạch có đủ K cụm không rỗng (BR14)."""
+
+
+class ControllerStateError(ClusteringError):
+    """Gọi chức năng khi chưa đủ điều kiện, ví dụ chưa có dữ liệu hoặc chưa chạy."""
