@@ -17,6 +17,7 @@ Chưa có: GUI, đọc CSV/JSON, tiền xử lý, Command, Factory Method, `Clus
 
 ```bash
 pip install -r requirements.txt
+pip install -e .            # cài package clusterlab ở chế độ editable
 python -m pytest            # chạy kiểm thử
 python scripts/demo_core.py # demo lõi trên terminal
 ```
