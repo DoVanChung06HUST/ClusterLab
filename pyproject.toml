@@ -1,0 +1,17 @@
+[project]
+name = "clusterlab"
+version = "0.1.0"
+description = "ClusterLab - phân cụm K-Means và trực quan hóa dữ liệu"
+requires-python = ">=3.10"
+dependencies = ["numpy>=1.24"]
+
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
