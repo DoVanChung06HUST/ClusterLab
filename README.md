@@ -1,59 +1,80 @@
 # ClusterLab
 
-Hệ thống phân cụm và trực quan hóa dữ liệu sử dụng K-Means (BTL Lập trình hướng đối tượng, MI4090).
+Hệ thống phân cụm và trực quan hóa dữ liệu sử dụng K-Means, bài tập lớn học phần Lập trình hướng đối tượng (MI4090), nhóm Đỗ Văn Chung – Hoàng Đình Duy.
 
-## Trạng thái hiện tại
+## Chức năng
 
-**Lõi phân cụm (phần Chung), chạy độc lập với giao diện:**
+- Nhập dữ liệu CSV, TSV, JSON (mảng bản ghi); xem và chỉnh sửa bảng, thêm/xóa dòng, Hoàn tác/Làm lại.
+- Làm sạch: phát hiện ô thiếu/không hợp lệ, bỏ dòng hoặc điền trung bình/trung vị, bỏ dòng trùng.
+- Chọn đặc trưng, chuẩn hóa Z-score, Min-Max, Robust hoặc giữ nguyên.
+- K-Means tự cài bằng NumPy với ba cách khởi tạo: ngẫu nhiên, K-Means++, Maximin.
+- Xem từng vòng hội tụ, gợi ý số cụm bằng Elbow, đánh giá WCSS và Silhouette, so sánh nhiều lần chạy.
+- Xuất kết quả ra CSV (nhãn từng dòng, giá trị gốc) và JSON (cấu hình, chỉ số, tâm cụm ở thang gốc, lịch sử WCSS).
 
-- `shared/models`: `KMeansConfig`, `IterationSnapshot`, `ClusteringResult` (kèm `Centroid`, `Cluster`, `ClusterAssignment`, `StopReason`), `EvaluationResult`, `ElbowPoint`, `ElbowResult`, `ExperimentResult`.
-- `shared/interfaces`: `CentroidInitializer` (Strategy), `IterationObserver` (Observer).
-- `business/clustering`: `KMeansEngine` (Lloyd, NumPy), `RandomInitializer`, `KMeansPlusPlusInitializer`, xử lý cụm rỗng, điều kiện dừng.
-- `business/evaluation`: `ClusterEvaluator` (WCSS, Silhouette, N/A theo BR15), `ElbowAnalyzer`, `ExperimentRunner` (UC12).
-- `business/controllers/clustering_controller.py`: `ClusteringController` với `configure`, `run`, `get_iteration`, `suggest_k`, `evaluate`, `compare`.
+## Cài đặt
 
-**Bản demo, Duy sẽ thay hoặc hoàn thiện:**
-
-- `data_access/readers/csv_reader.py`: chỉ đọc CSV (chưa có JSON, Factory Method).
-- `business/preprocessing/data_preprocessor.py`: chọn đặc trưng, loại dòng thiếu, chuẩn hóa Z-score/Min-Max.
-- `business/controllers/data_controller.py`: chưa có chỉnh sửa, Undo/Redo (Command), xuất kết quả.
-- `presentation/`: GUI PySide6 + Matplotlib. GUI chỉ gọi controller, các tác vụ chạy K-Means, Elbow, so sánh chạy ở luồng nền (`QThreadPool`).
-- `PreparedDataset` và `shared/exceptions/clustering_errors.py` cần thống nhất lại khi tích hợp.
-
-## Cài đặt và chạy
+Yêu cầu Python 3.10 trở lên (đã chạy với 3.13).
 
 ```bash
 pip install -r requirements.txt
-pip install -e .                     # cài package clusterlab ở chế độ editable
-python -m pytest                     # chạy kiểm thử
-python scripts/demo_core.py          # demo lõi trên terminal
-python -m clusterlab.main            # mở GUI demo
-python -m clusterlab.main datasets/khach_hang.csv   # mở GUI và nạp sẵn file
+pip install -e .
 ```
 
-Luồng trên GUI: Mở file CSV → chọn đặc trưng, chuẩn hóa → Áp dụng tiền xử lý → cấu hình K-Means → Chạy K-Means (tab Hội tụ, kéo thanh trượt hoặc bấm Phát để xem từng vòng) → Khảo sát Elbow → So sánh thực nghiệm (tab Chỉ số).
-
-Chụp lại màn hình từ một lần chạy thật trên dữ liệu mẫu (không cần màn hình):
+## Chạy
 
 ```bash
-QT_QPA_PLATFORM=offscreen python scripts/capture_screenshots.py docs/screenshots
+python -m clusterlab.main                           # mở GUI
+python -m clusterlab.main datasets/khach_hang.csv   # mở GUI và nạp sẵn file
+python scripts/demo_core.py                         # demo lõi K-Means trên terminal
+python -m pytest                                    # chạy toàn bộ kiểm thử
 ```
 
-Trên Windows bỏ phần `QT_QPA_PLATFORM=offscreen`.
+Kịch bản demo trên GUI: mở `datasets/khach_hang.csv` → giữ 3 cột số, “Bỏ dòng”, Z-score → Áp dụng tiền xử lý → Khảo sát Elbow (K gợi ý) → đặt K, Chạy K-Means → kéo thanh trượt hoặc bấm Phát ở tab Hội tụ → tab Chỉ số xem WCSS, Silhouette, tâm cụm → So sánh init_method → sửa một ô ở tab Dữ liệu để thấy kết quả cũ hết hiệu lực, bấm Hoàn tác → Xuất CSV/JSON.
+
+## Đóng gói thành một file thực thi
+
+```bash
+pip install pyinstaller
+pyinstaller clusterlab.spec
+```
+
+File chạy nằm ở `dist/ClusterLab` (Windows: `dist/ClusterLab.exe`). `configs/` và `datasets/` được nhúng vào gói và tìm theo đường dẫn tương đối (`shared/paths.py`), nên chạy được khi chép sang máy khác. Cần build trên đúng hệ điều hành sẽ chạy.
+
+## Cấu trúc
+
+```text
+src/clusterlab/
+├── main.py                  # đọc cấu hình, lắp các lớp, mở cửa sổ
+├── presentation/            # PySide6 + Matplotlib, worker luồng nền
+├── business/
+│   ├── controllers/         # DataController (UC01–06), ClusteringController (UC07–12)
+│   ├── clustering/          # KMeansEngine, khởi tạo (Strategy), điều kiện dừng
+│   ├── evaluation/          # ClusterEvaluator, ElbowAnalyzer, ExperimentRunner
+│   └── preprocessing/       # làm sạch, chọn đặc trưng, Scaler, commands/ (Command)
+├── data_access/             # readers/ (Factory Method), exporters/, repositories/, config_loader
+└── shared/                  # models/, interfaces/, exceptions/, paths.py
+configs/app_config.json      # giá trị mặc định của GUI
+datasets/                    # dữ liệu mẫu
+tests/                       # test_clustering/, test_data/, test_integration/
+docs/doi_chieu_uc_br.md      # đối chiếu UC, BR, pattern với code
+```
+
+Kiến trúc ba tầng: `presentation` chỉ gọi `business.controllers`; `business` không phụ thuộc PySide6; `data_access` không chứa logic phân cụm; `shared` không phụ thuộc tầng nào.
 
 ## Dữ liệu mẫu
 
-Cả hai file trong `datasets/` là dữ liệu tổng hợp, sinh bằng `scripts/make_datasets.py` với seed cố định:
+Hai file trong `datasets/` là dữ liệu tổng hợp, sinh bằng `scripts/make_datasets.py` với seed cố định:
 
-- `ba_cum.csv`: 180 điểm 2 chiều quanh 3 tâm.
-- `khach_hang.csv`: 200 khách hàng giả lập (tuổi, thu nhập, điểm chi tiêu, khu vực) quanh 4 nhóm, có 3 giá trị thiếu.
+- `ba_cum.csv`: 180 điểm 2 chiều quanh 3 tâm, có cột `id`.
+- `khach_hang.csv`: 200 khách hàng giả lập (tuổi, thu nhập, điểm chi tiêu, khu vực) quanh 4 nhóm, có 3 ô thiếu.
 
-## Một số quy ước trong mã
+## Quy ước trong mã
 
-- Nhãn công khai (snapshot, kết quả, đánh giá) là 1..K. Các phương thức tính toán của `KMeansEngine` dùng chỉ số nội bộ 0..K-1.
-- `history[0]` là trạng thái ngay sau khởi tạo tâm; mỗi snapshot chứa nhãn, tâm và WCSS của cùng một trạng thái.
-- Hòa khoảng cách thì gán về tâm có chỉ số nhỏ hơn (BR12).
-- Cụm rỗng: lấy điểm xa tâm của nó nhất (từ cụm còn hơn một điểm) làm tâm mới; không làm được thì ném `EmptyClusterError` (BR14).
-- Dừng khi nhãn không đổi, hoặc dịch chuyển tâm lớn nhất ≤ `tolerance`, hoặc đạt `max_iter` (trường hợp cuối `converged = False`).
-- Elbow: chuẩn hóa đường cong về [0, 1], chọn K xa đoạn thẳng nối hai đầu nhất; khoảng cách nhỏ hơn `min_gap` (mặc định 0.1) thì không gợi ý.
-- Mỗi lần chạy chỉ khởi tạo một lần (chưa có `n_init`), nên với một số seed K-Means có thể dừng ở cực tiểu địa phương. Ví dụ trên `khach_hang.csv`, K = 4, seed 0 và 1 cho WCSS ≈ 146, seed 2–4 cho WCSS ≈ 30.8.
+- Nhãn công khai là 1..K; các phương thức tính toán của `KMeansEngine` dùng chỉ số 0..K-1.
+- ID dòng (`row_id`) gắn cố định với bản ghi từ lúc nhập, không đổi khi thêm/xóa dòng khác.
+- `history[0]` là trạng thái ngay sau khởi tạo; mỗi snapshot chứa nhãn, tâm, WCSS của cùng một trạng thái.
+- Hòa khoảng cách gán về tâm có chỉ số nhỏ hơn; cụm rỗng nhận điểm xa tâm nhất từ cụm còn hơn một điểm.
+- Dừng khi nhãn không đổi, dịch chuyển tâm ≤ tolerance, hoặc đạt max_iter (khi đó `converged = False`).
+- Cột số được nhận diện khi ít nhất 80% ô khác rỗng là số; ô còn lại bị đánh dấu không hợp lệ (tô vàng trên bảng).
+- Mỗi lần chạy chỉ khởi tạo một lần (chưa có `n_init`), nên vài seed có thể dừng ở cực tiểu địa phương; ví dụ `khach_hang.csv`, K = 4, seed 0 và 1 cho WCSS ≈ 146, seed 2–4 cho WCSS ≈ 30.8.
+- Lỗi nghiệp vụ đều kế thừa `ClusterLabError`; GUI bắt một chỗ (`MainWindow._guard`) để hiển thị thống nhất.
