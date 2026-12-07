@@ -56,6 +56,14 @@ class KMeansEngine:
     # ---------- Vòng lặp chính ----------
 
     def fit(self, dataset: PreparedDataset, config: KMeansConfig) -> ClusteringResult:
+        """Chạy K-Means n_init lần, giữ lần có WCSS cuối nhỏ nhất.
+
+        Lần thứ 0 dùng rng = default_rng(seed), nên n_init = 1 cho đúng kết quả
+        như trước. Các lần sau dùng seed con sinh từ SeedSequence(seed), vẫn tái
+        lập được khi cố định seed. Khi n_init = 1, observer nhận snapshot ngay
+        trong lúc lặp; khi n_init > 1, các lần thử chạy im lặng rồi lịch sử của
+        lần tốt nhất được phát lại cho observer theo đúng thứ tự vòng lặp.
+        """
         X = validate_matrix(dataset.X)
         validate_k(X, config.k)
         initializer = self._initializers.get(config.init_method)
@@ -63,22 +71,45 @@ class KMeansEngine:
             raise InvalidConfigError(f"Chưa đăng ký bộ khởi tạo {config.init_method!r}")
 
         start = time.perf_counter()
-        rng = np.random.default_rng(config.seed)
-        k = config.k
+        live = config.n_init == 1
+        trials = []
+        for rng in self._trial_rngs(config):
+            trials.append(self._fit_once(X, config, initializer, rng, notify=live))
+        trial_wcss = tuple(history[-1].wcss for history, _ in trials)
+        best = int(np.argmin(trial_wcss))  # hòa thì lấy lần chạy sớm hơn
+        history, stop_reason = trials[best]
+        if not live:
+            for snapshot in history:
+                self._notify(snapshot)
+        elapsed = time.perf_counter() - start
+        return self._build_result(
+            dataset, config, history, stop_reason, elapsed,
+            trial_wcss if config.n_init > 1 else (), best,
+        )
 
+    @staticmethod
+    def _trial_rngs(config: KMeansConfig):
+        yield np.random.default_rng(config.seed)
+        if config.n_init > 1:
+            children = np.random.SeedSequence(config.seed).spawn(config.n_init - 1)
+            for child in children:
+                yield np.random.default_rng(child)
+
+    def _fit_once(self, X, config, initializer, rng, notify: bool):
+        k = config.k
         centroids = np.asarray(initializer.initialize(X, k, rng), dtype=float)
         if centroids.shape != (k, X.shape[1]):
             raise InvalidConfigError("Bộ khởi tạo trả về tâm sai kích thước")
         labels = self.assign_labels(X, centroids)
         labels, centroids = self.handle_empty_clusters(X, labels, centroids)
-        history = [self._record(0, X, labels, centroids)]
+        history = [self._record(0, X, labels, centroids, notify)]
 
         stop_reason = StopReason.MAX_ITER_REACHED
         for t in range(1, config.max_iter + 1):
             new_centroids = self.update_centroids(X, labels, k)
             new_labels = self.assign_labels(X, new_centroids)
             new_labels, new_centroids = self.handle_empty_clusters(X, new_labels, new_centroids)
-            history.append(self._record(t, X, new_labels, new_centroids))
+            history.append(self._record(t, X, new_labels, new_centroids, notify))
 
             reason = convergence.check_convergence(
                 centroids, new_centroids, config.tolerance, labels, new_labels
@@ -87,11 +118,9 @@ class KMeansEngine:
             if reason is not None:
                 stop_reason = reason
                 break
+        return history, stop_reason
 
-        elapsed = time.perf_counter() - start
-        return self._build_result(dataset, config, history, stop_reason, elapsed)
-
-    def _record(self, iteration: int, X, labels, centroids) -> IterationSnapshot:
+    def _record(self, iteration: int, X, labels, centroids, notify: bool = True) -> IterationSnapshot:
         # Snapshot sao chép mảng nên lịch sử không bị các vòng sau ghi đè
         snapshot = IterationSnapshot(
             iteration=iteration,
@@ -99,10 +128,13 @@ class KMeansEngine:
             centroids=centroids,
             wcss=self.compute_wcss(X, labels, centroids),
         )
-        self._notify(snapshot)
+        if notify:
+            self._notify(snapshot)
         return snapshot
 
-    def _build_result(self, dataset, config, history, stop_reason, elapsed) -> ClusteringResult:
+    def _build_result(
+        self, dataset, config, history, stop_reason, elapsed, trial_wcss=(), best_trial=0
+    ) -> ClusteringResult:
         final = history[-1]
         row_ids = dataset.row_ids
         clusters = []
@@ -124,6 +156,8 @@ class KMeansEngine:
             wcss=final.wcss,
             stop_reason=stop_reason,
             elapsed_time=elapsed,
+            trial_wcss=tuple(float(w) for w in trial_wcss),
+            best_trial=best_trial,
         )
 
     # ---------- Các bước tính toán ----------

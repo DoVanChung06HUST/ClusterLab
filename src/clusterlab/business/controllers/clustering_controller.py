@@ -79,9 +79,11 @@ class ClusteringController:
         max_iter: int = 300,
         tolerance: float = 1e-4,
         seed: Optional[int] = None,
+        n_init: int = 1,
     ) -> KMeansConfig:
         self._config = KMeansConfig(
-            k=k, init_method=init_method, max_iter=max_iter, tolerance=tolerance, seed=seed
+            k=k, init_method=init_method, max_iter=max_iter, tolerance=tolerance, seed=seed,
+            n_init=n_init,
         )
         return self._config
 

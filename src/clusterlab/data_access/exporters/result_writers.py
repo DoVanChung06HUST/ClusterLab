@@ -50,13 +50,14 @@ class JSONResultWriter(ResultWriter):
             "scaling": prepared.scaling.method.value if prepared.scaling else "none",
             "config": {
                 "k": cfg.k, "init_method": cfg.init_method, "max_iter": cfg.max_iter,
-                "tolerance": cfg.tolerance, "seed": cfg.seed,
+                "tolerance": cfg.tolerance, "seed": cfg.seed, "n_init": cfg.n_init,
             },
             "stop_reason": result.stop_reason.value,
             "converged": result.converged,
             "n_iter": result.n_iter,
             "elapsed_time_s": result.elapsed_time,
             "wcss": result.wcss,
+            "trial_wcss": list(result.trial_wcss),
             "silhouette": None if evaluation is None else evaluation.silhouette,
             "silhouette_note": None if evaluation is None else evaluation.reason,
             "clusters": [

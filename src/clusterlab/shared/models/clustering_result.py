@@ -62,6 +62,9 @@ class ClusteringResult:
     wcss: float
     stop_reason: StopReason
     elapsed_time: float
+    # WCSS cuối của từng lần khởi tạo khi n_init > 1, theo thứ tự chạy
+    trial_wcss: tuple = ()
+    best_trial: int = 0
 
     @property
     def labels(self) -> np.ndarray:

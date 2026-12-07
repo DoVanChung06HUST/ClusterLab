@@ -1,4 +1,7 @@
-"""Cấu hình một lần chạy K-Means (BR10, BR11)."""
+"""Cấu hình một lần chạy K-Means (BR10, BR11).
+
+n_init: số lần khởi tạo độc lập; engine giữ lần có WCSS nhỏ nhất.
+"""
 
 from __future__ import annotations
 
@@ -12,6 +15,7 @@ INIT_RANDOM = "random"
 INIT_KMEANS_PLUS_PLUS = "kmeans++"
 INIT_MAXIMIN = "maximin"
 SUPPORTED_INIT_METHODS = (INIT_RANDOM, INIT_KMEANS_PLUS_PLUS, INIT_MAXIMIN)
+MAX_N_INIT = 100
 
 
 def _is_int(value) -> bool:
@@ -26,6 +30,7 @@ class KMeansConfig:
     max_iter: int = 300
     tolerance: float = 1e-4
     seed: Optional[int] = None
+    n_init: int = 1
 
     def __post_init__(self) -> None:
         if not _is_int(self.k) or self.k < 1:
@@ -42,3 +47,5 @@ class KMeansConfig:
             raise InvalidConfigError("tolerance phải hữu hạn và không âm")
         if self.seed is not None and (not _is_int(self.seed) or self.seed < 0):
             raise InvalidConfigError("seed phải là số nguyên không âm hoặc None")
+        if not _is_int(self.n_init) or not 1 <= self.n_init <= MAX_N_INIT:
+            raise InvalidConfigError(f"n_init phải là số nguyên trong [1, {MAX_N_INIT}]")

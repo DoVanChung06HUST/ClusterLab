@@ -14,7 +14,7 @@ from clusterlab.business.evaluation.cluster_evaluator import ClusterEvaluator
 from clusterlab.shared.exceptions import InvalidConfigError
 from clusterlab.shared.models import ExperimentResult, KMeansConfig, PreparedDataset
 
-VARIABLE_PARAMETERS = ("k", "init_method", "max_iter", "tolerance", "seed")
+VARIABLE_PARAMETERS = ("k", "init_method", "max_iter", "tolerance", "seed", "n_init")
 MIN_RUNS = 2
 
 

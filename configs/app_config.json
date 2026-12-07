@@ -4,6 +4,7 @@
     "default_max_iter": 300,
     "default_tolerance": 0.0001,
     "default_seed": 0,
+    "default_n_init": 1,
     "elbow_k_min": 1,
     "elbow_k_max": 8,
     "default_scaling": "zscore",

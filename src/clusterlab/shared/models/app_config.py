@@ -14,6 +14,7 @@ class AppConfig:
     default_max_iter: int = 300
     default_tolerance: float = 1e-4
     default_seed: int = 0
+    default_n_init: int = 1
     elbow_k_min: int = 1
     elbow_k_max: int = 8
     default_scaling: str = "zscore"
@@ -38,6 +39,7 @@ class AppConfig:
         config = cls(**values)
         if config.elbow_k_max - config.elbow_k_min < 2 or config.elbow_k_min < 1:
             raise ConfigFileError("Khoảng K của Elbow cần ít nhất 3 giá trị nguyên dương")
-        if config.preview_rows < 1 or config.default_k < 1 or config.default_max_iter < 1:
-            raise ConfigFileError("preview_rows, default_k, default_max_iter phải dương")
+        if (config.preview_rows < 1 or config.default_k < 1 or config.default_max_iter < 1
+                or config.default_n_init < 1):
+            raise ConfigFileError("preview_rows, default_k, default_max_iter, default_n_init phải dương")
         return config
