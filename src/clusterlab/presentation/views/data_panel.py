@@ -38,7 +38,7 @@ class DataPanel(QGroupBox):
         self.file_label = QLabel("Chưa có dữ liệu")
         self.file_label.setWordWrap(True)
         self.feature_list = QListWidget()
-        self.feature_list.setMaximumHeight(110)
+        self.feature_list.setMaximumHeight(90)
         self.missing_combo = QComboBox()
         _fill_combo(self.missing_combo, MISSING_LABELS, default_missing)
         self.duplicate_check = QCheckBox("Bỏ dòng trùng")

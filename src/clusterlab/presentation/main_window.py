@@ -258,6 +258,7 @@ class MainWindow(QMainWindow):
             self.data_panel.report_label.setText(
                 "Dữ liệu đã thay đổi: bấm Áp dụng tiền xử lý để chuẩn bị lại. Các lần chạy cũ vẫn được giữ."
             )
+            self.statusBar().showMessage("Dữ liệu đã thay đổi, kết quả phân cụm hiện tại không còn hiệu lực")
 
     # ---------- UC07–UC09 ----------
 
