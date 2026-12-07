@@ -12,7 +12,8 @@ from typing import Optional, Sequence
 from clusterlab.business.clustering import KMeansEngine
 from clusterlab.business.evaluation import ClusterEvaluator, ElbowAnalyzer, ExperimentRunner
 from clusterlab.shared.exceptions import ControllerStateError
-from clusterlab.shared.interfaces import IterationObserver
+from clusterlab.data_access.repositories import InMemoryResultRepository
+from clusterlab.shared.interfaces import IterationObserver, ResultRepository
 from clusterlab.shared.models import (
     ClusteringResult,
     ElbowResult,
@@ -31,6 +32,7 @@ class ClusteringController:
         evaluator: ClusterEvaluator,
         elbow_analyzer: ElbowAnalyzer,
         experiment_runner: ExperimentRunner,
+        repository: ResultRepository,
     ) -> None:
         self._engine = engine
         self._evaluator = evaluator
@@ -39,7 +41,7 @@ class ClusteringController:
         self._dataset: Optional[PreparedDataset] = None
         self._config: Optional[KMeansConfig] = None
         self._current: Optional[ClusteringResult] = None
-        self._results: dict[str, ClusteringResult] = {}
+        self._repository = repository
 
     # ---------- Trạng thái ----------
 
@@ -60,8 +62,13 @@ class ClusteringController:
         self._dataset = dataset
         self._current = None
 
+    def invalidate(self) -> None:
+        """Dữ liệu gốc vừa đổi: bỏ dữ liệu đã chuẩn bị và kết quả hiện tại, giữ kho kết quả."""
+        self._dataset = None
+        self._current = None
+
     def list_results(self) -> list[ClusteringResult]:
-        return list(self._results.values())
+        return self._repository.list_all()
 
     # ---------- UC07: cấu hình ----------
 
@@ -89,7 +96,7 @@ class ClusteringController:
         finally:
             if observer is not None:
                 self._engine.unsubscribe(observer)
-        self._results[result.run_id] = result
+        self._repository.save(result)
         self._current = result
         return result
 
@@ -114,9 +121,7 @@ class ClusteringController:
     def evaluate(self, run_id: Optional[str] = None) -> EvaluationResult:
         if run_id is None:
             return self._evaluator.evaluate(self._require_result())
-        if run_id not in self._results:
-            raise ControllerStateError(f"Không có lần chạy {run_id!r}")
-        return self._evaluator.evaluate(self._results[run_id])
+        return self._evaluator.evaluate(self._repository.get(run_id))
 
     # ---------- UC12: so sánh thực nghiệm ----------
 
@@ -125,7 +130,7 @@ class ClusteringController:
             self._require_dataset(), self._require_config(), varied_parameter, values
         )
         for r in experiment.runs:
-            self._results[r.run_id] = r
+            self._repository.save(r)
         return experiment
 
     # ---------- Kiểm tra điều kiện ----------
@@ -155,4 +160,5 @@ def create_clustering_controller() -> ClusteringController:
         evaluator=evaluator,
         elbow_analyzer=ElbowAnalyzer(engine),
         experiment_runner=ExperimentRunner(engine, evaluator),
+        repository=InMemoryResultRepository(),
     )
