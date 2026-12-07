@@ -1,0 +1,13 @@
+{
+    "default_k": 3,
+    "default_init_method": "kmeans++",
+    "default_max_iter": 300,
+    "default_tolerance": 0.0001,
+    "default_seed": 0,
+    "elbow_k_min": 1,
+    "elbow_k_max": 8,
+    "default_scaling": "zscore",
+    "default_missing_strategy": "drop",
+    "preview_rows": 500,
+    "sample_data_dir": "datasets"
+}
