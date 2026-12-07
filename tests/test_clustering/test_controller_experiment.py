@@ -2,7 +2,7 @@ import pytest
 
 from clusterlab.business.controllers import create_clustering_controller
 from clusterlab.business.evaluation import ExperimentRunner
-from clusterlab.shared.exceptions import ControllerStateError, InvalidConfigError
+from clusterlab.shared.exceptions import ControllerStateError, InvalidConfigError, ResultNotFoundError
 from clusterlab.shared.interfaces import IterationObserver
 from clusterlab.shared.models import KMeansConfig, PreparedDataset
 
@@ -54,7 +54,7 @@ def test_missing_state_raises():
     c.configure(k=2, seed=0)
     with pytest.raises(ControllerStateError):
         c.get_iteration(0)  # chưa chạy
-    with pytest.raises(ControllerStateError):
+    with pytest.raises(ResultNotFoundError):
         c.evaluate("khong-co")
 
 
