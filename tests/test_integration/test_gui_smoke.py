@@ -85,3 +85,28 @@ def test_gui_reports_business_errors(qapp, window, tmp_path):
     bad.write_text('{"x": 1}', encoding="utf-8")
     assert not window.load_file(str(bad))
     assert window.errors and "mảng bản ghi" in window.errors[0]
+
+
+def test_gui_n_init_escapes_local_minimum(qapp, window):
+    """khach_hang.csv, K = 4, Random, seed 50: n_init = 1 kẹt cực tiểu địa phương, n_init = 10 thì không."""
+    win, kp = window, window.kmeans_panel
+    assert win.load_file(str(resource_path("datasets", "khach_hang.csv")))
+    win.on_prepare()
+    kp.k_spin.setValue(4)
+    kp.init_combo.setCurrentIndex(kp.init_combo.findData("random"))
+    kp.seed_check.setChecked(True)
+    kp.seed_spin.setValue(50)
+    kp.n_init_spin.setValue(1)
+    win.on_run()
+    settle(qapp)
+    single = win._clustering.current_result
+    kp.n_init_spin.setValue(10)
+    assert kp.config_kwargs()["n_init"] == 10
+    win.on_run()
+    settle(qapp)
+    best = win._clustering.current_result
+    assert not win.errors
+    assert best.config.n_init == 10 and len(best.trial_wcss) == 10
+    assert best.wcss < single.wcss
+    assert win.stat_cards["n_init"].value().startswith("10")
+    assert win.metrics_table.item(0, 4).text() == "10"

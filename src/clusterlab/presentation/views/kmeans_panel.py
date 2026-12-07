@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 from clusterlab.shared.exceptions import InvalidConfigError
+from clusterlab.shared.models.kmeans_config import MAX_N_INIT
+from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
@@ -22,6 +24,7 @@ COMPARE_DEFAULTS = {
     "k": "2, 3, 4, 5",
     "seed": "0, 1, 2, 3, 4",
     "max_iter": "1, 2, 5, 100",
+    "n_init": "1, 5, 10",
 }
 
 
@@ -49,6 +52,12 @@ class KMeansPanel(QWidget):
         self.seed_spin = QSpinBox()
         self.seed_spin.setRange(0, 2**31 - 1)
         self.seed_check.toggled.connect(self.seed_spin.setEnabled)
+        self.n_init_spin = QSpinBox()
+        self.n_init_spin.setRange(1, MAX_N_INIT)
+        self.n_init_spin.setValue(1)
+        self.n_init_spin.setToolTip(
+            "Số lần khởi tạo độc lập; giữ lần có WCSS nhỏ nhất để tránh kẹt cực tiểu địa phương"
+        )
         self.run_button = QPushButton("Chạy K-Means")
 
         cfg_box = QGroupBox("2. Cấu hình K-Means")
@@ -61,6 +70,7 @@ class KMeansPanel(QWidget):
         seed_row.addWidget(self.seed_check)
         seed_row.addWidget(self.seed_spin)
         form.addRow("Seed:", seed_row)
+        form.addRow("n_init:", self.n_init_spin)
         form.addRow(self.run_button)
 
         # --- Elbow ---
@@ -97,6 +107,8 @@ class KMeansPanel(QWidget):
         # --- Lưu kết quả ---
         self.export_csv_button = QPushButton("Xuất CSV")
         self.export_json_button = QPushButton("Xuất JSON")
+        for b in (self.export_csv_button, self.export_json_button):
+            b.setProperty("secondary", True)
         export_box = QGroupBox("5. Lưu kết quả")
         xrow = QHBoxLayout(export_box)
         xrow.addWidget(self.export_csv_button)
@@ -105,6 +117,9 @@ class KMeansPanel(QWidget):
 
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(4)
+        for form_layout in (form, eform, cform):
+            _tidy_form(form_layout)
         layout.addWidget(cfg_box)
         layout.addWidget(elbow_box)
         layout.addWidget(cmp_box)
@@ -118,6 +133,7 @@ class KMeansPanel(QWidget):
         self.max_iter_spin.setValue(config.default_max_iter)
         self.tol_spin.setValue(config.default_tolerance)
         self.seed_spin.setValue(config.default_seed)
+        self.n_init_spin.setValue(config.default_n_init)
         self.kmin_spin.setValue(config.elbow_k_min)
         self.kmax_spin.setValue(config.elbow_k_max)
 
@@ -132,6 +148,7 @@ class KMeansPanel(QWidget):
             "max_iter": self.max_iter_spin.value(),
             "tolerance": self.tol_spin.value(),
             "seed": self.seed_spin.value() if self.seed_check.isChecked() else None,
+            "n_init": self.n_init_spin.value(),
         }
 
     def compare_request(self) -> tuple[str, list]:
@@ -147,3 +164,10 @@ class KMeansPanel(QWidget):
     def set_busy(self, busy: bool) -> None:
         for b in (self.run_button, self.elbow_button, self.compare_button):
             b.setEnabled(not busy)
+
+
+def _tidy_form(form: QFormLayout) -> None:
+    form.setLabelAlignment(Qt.AlignLeft | Qt.AlignVCenter)
+    form.setHorizontalSpacing(12)
+    form.setVerticalSpacing(9)
+    form.setFieldGrowthPolicy(QFormLayout.AllNonFixedFieldsGrow)

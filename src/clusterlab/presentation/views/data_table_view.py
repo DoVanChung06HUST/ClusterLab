@@ -6,6 +6,7 @@ View chỉ phát signal; việc sửa Dataset do DataController thực hiện qu
 from __future__ import annotations
 
 from PySide6.QtCore import Qt, QTimer, Signal
+from PySide6.QtGui import QColor
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QHBoxLayout,
@@ -37,6 +38,10 @@ class DataTableView(QWidget):
         self.undo_button = QPushButton("Hoàn tác")
         self.redo_button = QPushButton("Làm lại")
         self.info_label = QLabel("")
+        self.info_label.setObjectName("Hint")
+        for b in (self.delete_button, self.undo_button, self.redo_button):
+            b.setProperty("secondary", True)
+        self.table.verticalHeader().setDefaultSectionSize(28)
         self._columns: list[str] = []
 
         bar = QHBoxLayout()
@@ -44,7 +49,10 @@ class DataTableView(QWidget):
             bar.addWidget(b)
         bar.addStretch()
         bar.addWidget(self.info_label)
+        bar.setSpacing(8)
         layout = QVBoxLayout(self)
+        layout.setContentsMargins(14, 14, 14, 14)
+        layout.setSpacing(10)
         layout.addLayout(bar)
         layout.addWidget(self.table)
 
@@ -70,7 +78,7 @@ class DataTableView(QWidget):
                 item = QTableWidgetItem(_format(value))
                 item.setData(Qt.UserRole, row.row_id)
                 if isinstance(value, str) and dataset.features[j].is_numeric:
-                    item.setBackground(Qt.yellow)  # ô không hợp lệ trong cột số
+                    item.setBackground(QColor("#fde8c8"))  # ô không hợp lệ trong cột số
                 self.table.setItem(i, j, item)
         self.table.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
         self.table.blockSignals(False)

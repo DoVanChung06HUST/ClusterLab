@@ -76,5 +76,5 @@ Hai file trong `datasets/` là dữ liệu tổng hợp, sinh bằng `scripts/ma
 - Hòa khoảng cách gán về tâm có chỉ số nhỏ hơn; cụm rỗng nhận điểm xa tâm nhất từ cụm còn hơn một điểm.
 - Dừng khi nhãn không đổi, dịch chuyển tâm ≤ tolerance, hoặc đạt max_iter (khi đó `converged = False`).
 - Cột số được nhận diện khi ít nhất 80% ô khác rỗng là số; ô còn lại bị đánh dấu không hợp lệ (tô vàng trên bảng).
-- Mỗi lần chạy chỉ khởi tạo một lần (chưa có `n_init`), nên vài seed có thể dừng ở cực tiểu địa phương; ví dụ `khach_hang.csv`, K = 4, seed 0 và 1 cho WCSS ≈ 146, seed 2–4 cho WCSS ≈ 30.8.
+- `n_init` (mặc định 1): chạy n lần khởi tạo, giữ lần có WCSS nhỏ nhất. Lần đầu dùng đúng seed gốc, các lần sau dùng seed con sinh từ `SeedSequence(seed)` nên vẫn tái lập được. Ví dụ `khach_hang.csv`, K = 4, Random, seed 50: n_init = 1 cho WCSS ≈ 147.8 (cực tiểu địa phương), n_init = 10 cho WCSS ≈ 30.8.
 - Lỗi nghiệp vụ đều kế thừa `ClusterLabError`; GUI bắt một chỗ (`MainWindow._guard`) để hiển thị thống nhất.

@@ -14,6 +14,7 @@ from PySide6.QtCore import QThreadPool, QTimer, Qt
 from PySide6.QtWidgets import (
     QComboBox,
     QFileDialog,
+    QFrame,
     QHBoxLayout,
     QHeaderView,
     QLabel,
@@ -40,6 +41,12 @@ from clusterlab.shared.paths import resource_path
 
 log = logging.getLogger(__name__)
 
+STOP_REASON_LABELS = {
+    "labels_unchanged": "Nhãn không đổi",
+    "tolerance_reached": "Tâm dịch ≤ tolerance",
+    "max_iter_reached": "Hết max_iter",
+}
+
 
 class MainWindow(QMainWindow):
     def __init__(self, data_controller: DataController, clustering_controller: ClusteringController,
@@ -59,6 +66,7 @@ class MainWindow(QMainWindow):
         self.kmeans_panel.apply_defaults(config)
         self.kmeans_panel.setEnabled(False)
         left = QWidget()
+        left.setObjectName("Sidebar")
         left_layout = QVBoxLayout(left)
         left_layout.addWidget(self.data_panel)
         left_layout.addWidget(self.kmeans_panel)
@@ -66,7 +74,10 @@ class MainWindow(QMainWindow):
         scroll = QScrollArea()
         scroll.setWidget(left)
         scroll.setWidgetResizable(True)
-        scroll.setFixedWidth(340)
+        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        scroll.setFixedWidth(372)
+        left_layout.setContentsMargins(0, 0, 10, 0)
+        left_layout.setSpacing(4)
 
         self.data_view = DataTableView()
         self.tabs = QTabWidget()
@@ -76,9 +87,17 @@ class MainWindow(QMainWindow):
         self.tabs.addTab(self._build_metrics_tab(), "Chỉ số")
 
         central = QWidget()
-        layout = QHBoxLayout(central)
-        layout.addWidget(scroll)
-        layout.addWidget(self.tabs, 1)
+        central.setObjectName("Central")
+        outer = QVBoxLayout(central)
+        outer.setContentsMargins(0, 0, 0, 0)
+        outer.setSpacing(0)
+        outer.addWidget(_header_bar())
+        body = QHBoxLayout()
+        body.setContentsMargins(14, 6, 14, 12)
+        body.setSpacing(12)
+        body.addWidget(scroll)
+        body.addWidget(self.tabs, 1)
+        outer.addLayout(body, 1)
         self.setCentralWidget(central)
         self.statusBar().showMessage("Mở một file dữ liệu để bắt đầu")
 
@@ -101,7 +120,25 @@ class MainWindow(QMainWindow):
         self.prev_button = QPushButton("◀")
         self.play_button = QPushButton("Phát")
         self.next_button = QPushButton("▶")
+        for b in (self.prev_button, self.next_button):
+            b.setProperty("secondary", True)
+            b.setFixedWidth(44)
+        self.play_button.setFixedWidth(80)
         self.iter_label = QLabel("")
+        self.iter_label.setObjectName("Hint")
+        self.iter_label.setMinimumWidth(48)
+        self.stat_cards = {
+            key: _StatCard(title)
+            for key, title in (
+                ("k", "SỐ CỤM K"), ("wcss", "WCSS"), ("silhouette", "SILHOUETTE"),
+                ("iterations", "SỐ VÒNG"), ("status", "TRẠNG THÁI"), ("n_init", "N_INIT (LẦN TỐT NHẤT)"),
+            )
+        }
+        stats = QHBoxLayout()
+        stats.setSpacing(8)
+        for card in self.stat_cards.values():
+            stats.addWidget(card)
+        self._reset_stats()
         axes = QHBoxLayout()
         axes.addWidget(QLabel("Trục X:"))
         axes.addWidget(self.x_combo)
@@ -113,34 +150,48 @@ class MainWindow(QMainWindow):
             controls.addWidget(b)
         controls.addWidget(self.iter_slider, 1)
         controls.addWidget(self.iter_label)
+        axes.setSpacing(8)
+        controls.setSpacing(8)
         layout = QVBoxLayout(w)
+        layout.setContentsMargins(14, 14, 14, 12)
+        layout.setSpacing(10)
+        layout.addLayout(stats)
         layout.addLayout(axes)
         layout.addWidget(self.cluster_canvas, 1)
         layout.addLayout(controls)
         return w
 
     def _build_elbow_tab(self) -> QWidget:
-        self.elbow_canvas = PlotCanvas()
+        w = QWidget()
+        self.elbow_canvas = PlotCanvas(w)
         self.elbow_canvas.clear("Chưa khảo sát Elbow")
-        return self.elbow_canvas
+        layout = QVBoxLayout(w)
+        layout.setContentsMargins(14, 14, 14, 14)
+        layout.addWidget(self.elbow_canvas)
+        return w
 
     def _build_metrics_tab(self) -> QWidget:
         self.metrics_table = _make_table(
-            ["Mã lần chạy", "K", "Khởi tạo", "Seed", "WCSS", "Silhouette", "Số vòng", "Lý do dừng"]
+            ["Mã lần chạy", "K", "Khởi tạo", "Seed", "n_init", "WCSS", "Silhouette", "Số vòng", "Lý do dừng"]
         )
         self.centroid_table = _make_table([])
         self.metrics_note = QLabel("")
+        self.metrics_note.setObjectName("Hint")
         self.metrics_note.setWordWrap(True)
         splitter = QSplitter(Qt.Vertical)
         top = QWidget()
         tl = QVBoxLayout(top)
-        tl.setContentsMargins(0, 0, 0, 0)
+        tl.setContentsMargins(14, 14, 14, 4)
+        tl.setSpacing(8)
         tl.addWidget(self.metrics_note)
         tl.addWidget(self.metrics_table)
         bottom = QWidget()
         bl = QVBoxLayout(bottom)
-        bl.setContentsMargins(0, 0, 0, 0)
-        bl.addWidget(QLabel("Tâm cụm của lần chạy hiện tại (thang đo gốc):"))
+        bl.setContentsMargins(14, 4, 14, 14)
+        bl.setSpacing(8)
+        centroid_title = QLabel("Tâm cụm của lần chạy hiện tại (thang đo gốc)")
+        centroid_title.setObjectName("FileLabel")
+        bl.addWidget(centroid_title)
         bl.addWidget(self.centroid_table)
         splitter.addWidget(top)
         splitter.addWidget(bottom)
@@ -285,7 +336,11 @@ class MainWindow(QMainWindow):
         self._last_evaluation = evaluation
         self._fill_metrics([(result, evaluation)])
         self._fill_centroids(result)
+        self._fill_stats(result, evaluation)
         note = "Kết quả lần chạy hiện tại."
+        if result.trial_wcss:
+            trials = ", ".join(f"{w:.2f}" for w in result.trial_wcss)
+            note += f" WCSS của {len(result.trial_wcss)} lần khởi tạo: {trials}; giữ lần {result.best_trial + 1}."
         if evaluation.reason:
             note += f" Silhouette N/A: {evaluation.reason}"
         self.metrics_note.setText(note)
@@ -294,6 +349,7 @@ class MainWindow(QMainWindow):
         self.statusBar().showMessage(
             f"Xong: {result.n_iter} vòng, {state}, WCSS = {result.wcss:.4f}, "
             f"Silhouette = {evaluation.silhouette_text}, {result.elapsed_time * 1000:.1f} ms"
+            + (f", tốt nhất trong {len(result.trial_wcss)} lần khởi tạo" if result.trial_wcss else "")
         )
 
     def _show_iteration(self, t: int) -> None:
@@ -381,10 +437,11 @@ class MainWindow(QMainWindow):
         for i, (r, ev) in enumerate(rows):
             cells = [
                 r.run_id, r.config.k, r.config.init_method, "-" if r.config.seed is None else r.config.seed,
-                f"{ev.wcss:.4f}", ev.silhouette_text, r.n_iter, r.stop_reason.value,
+                r.config.n_init, f"{ev.wcss:.4f}", ev.silhouette_text, r.n_iter,
+                STOP_REASON_LABELS.get(r.stop_reason.value, r.stop_reason.value),
             ]
             for j, value in enumerate(cells):
-                self.metrics_table.setItem(i, j, QTableWidgetItem(str(value)))
+                self.metrics_table.setItem(i, j, _cell(value))
 
     def _fill_centroids(self, result) -> None:
         prepared = result.prepared_dataset
@@ -396,7 +453,21 @@ class MainWindow(QMainWindow):
         for i, c in enumerate(result.clusters):
             cells = [c.cluster_id, c.size, *(f"{v:.3f}" for v in original[c.cluster_id - 1])]
             for j, value in enumerate(cells):
-                self.centroid_table.setItem(i, j, QTableWidgetItem(str(value)))
+                self.centroid_table.setItem(i, j, _cell(value))
+
+    def _fill_stats(self, result, evaluation) -> None:
+        c = self.stat_cards
+        c["k"].set_value(result.config.k)
+        c["wcss"].set_value(f"{result.wcss:.4f}")
+        c["silhouette"].set_value(evaluation.silhouette_text)
+        c["iterations"].set_value(result.n_iter)
+        c["status"].set_value("Hội tụ" if result.converged else "Đạt max_iter")
+        n = result.config.n_init
+        c["n_init"].set_value(f"{n} (lần {result.best_trial + 1})" if n > 1 else "1")
+
+    def _reset_stats(self) -> None:
+        for card in self.stat_cards.values():
+            card.set_value("–")
 
     # ---------- tiện ích ----------
 
@@ -428,8 +499,56 @@ class MainWindow(QMainWindow):
         self.metrics_table.setRowCount(0)
         self.centroid_table.setRowCount(0)
         self.metrics_note.setText("")
+        self._reset_stats()
         self.kmeans_panel.set_export_enabled(False)
         self._last_evaluation = None
+
+
+class _StatCard(QFrame):
+    """Ô chỉ số nhỏ phía trên biểu đồ hội tụ."""
+
+    def __init__(self, title: str) -> None:
+        super().__init__()
+        self.setObjectName("StatCard")
+        title_label = QLabel(title)
+        title_label.setObjectName("StatTitle")
+        self._value = QLabel("–")
+        self._value.setObjectName("StatValue")
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(12, 8, 12, 8)
+        layout.setSpacing(2)
+        layout.addWidget(title_label)
+        layout.addWidget(self._value)
+
+    def set_value(self, value) -> None:
+        self._value.setText(str(value))
+
+    def value(self) -> str:
+        return self._value.text()
+
+
+def _header_bar() -> QFrame:
+    bar = QFrame()
+    bar.setObjectName("HeaderBar")
+    bar.setFixedHeight(58)
+    title = QLabel("ClusterLab")
+    title.setObjectName("AppTitle")
+    subtitle = QLabel("Phân cụm và trực quan hóa dữ liệu bằng K-Means")
+    subtitle.setObjectName("AppSubtitle")
+    layout = QHBoxLayout(bar)
+    layout.setContentsMargins(20, 0, 20, 0)
+    layout.setSpacing(14)
+    layout.addWidget(title)
+    layout.addWidget(subtitle)
+    layout.addStretch()
+    return bar
+
+
+def _cell(value) -> QTableWidgetItem:
+    item = QTableWidgetItem(str(value))
+    if isinstance(value, (int, float)) or str(value).replace(".", "", 1).replace("-", "", 1).isdigit():
+        item.setTextAlignment(Qt.AlignRight | Qt.AlignVCenter)
+    return item
 
 
 def _make_table(headers) -> QTableWidget:
@@ -439,6 +558,8 @@ def _make_table(headers) -> QTableWidget:
     table.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
     table.setAlternatingRowColors(True)
     table.verticalHeader().setVisible(False)
+    table.verticalHeader().setDefaultSectionSize(30)
+    table.setShowGrid(False)
     table.setEditTriggers(QTableWidget.NoEditTriggers)
     return table
 
