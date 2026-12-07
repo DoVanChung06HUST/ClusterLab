@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from clusterlab.shared.exceptions import InvalidConfigError
 from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
@@ -17,7 +18,7 @@ from PySide6.QtWidgets import (
 )
 
 COMPARE_DEFAULTS = {
-    "init_method": "random, kmeans++",
+    "init_method": "random, kmeans++, maximin",
     "k": "2, 3, 4, 5",
     "seed": "0, 1, 2, 3, 4",
     "max_iter": "1, 2, 5, 100",
@@ -34,6 +35,7 @@ class KMeansPanel(QWidget):
         self.init_combo = QComboBox()
         self.init_combo.addItem("K-Means++", "kmeans++")
         self.init_combo.addItem("Ngẫu nhiên", "random")
+        self.init_combo.addItem("Maximin", "maximin")
         self.max_iter_spin = QSpinBox()
         self.max_iter_spin.setRange(1, 10000)
         self.max_iter_spin.setValue(300)
@@ -92,11 +94,36 @@ class KMeansPanel(QWidget):
         cform.addRow("Giá trị:", self.values_edit)
         cform.addRow(self.compare_button)
 
+        # --- Lưu kết quả ---
+        self.export_csv_button = QPushButton("Xuất CSV")
+        self.export_json_button = QPushButton("Xuất JSON")
+        export_box = QGroupBox("5. Lưu kết quả")
+        xrow = QHBoxLayout(export_box)
+        xrow.addWidget(self.export_csv_button)
+        xrow.addWidget(self.export_json_button)
+        self.set_export_enabled(False)
+
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.addWidget(cfg_box)
         layout.addWidget(elbow_box)
         layout.addWidget(cmp_box)
+        layout.addWidget(export_box)
+
+    def apply_defaults(self, config) -> None:
+        """Lấy giá trị mặc định từ AppConfig (configs/app_config.json)."""
+        self.k_spin.setValue(config.default_k)
+        index = self.init_combo.findData(config.default_init_method)
+        self.init_combo.setCurrentIndex(max(index, 0))
+        self.max_iter_spin.setValue(config.default_max_iter)
+        self.tol_spin.setValue(config.default_tolerance)
+        self.seed_spin.setValue(config.default_seed)
+        self.kmin_spin.setValue(config.elbow_k_min)
+        self.kmax_spin.setValue(config.elbow_k_max)
+
+    def set_export_enabled(self, enabled: bool) -> None:
+        self.export_csv_button.setEnabled(enabled)
+        self.export_json_button.setEnabled(enabled)
 
     def config_kwargs(self) -> dict:
         return {
@@ -112,7 +139,10 @@ class KMeansPanel(QWidget):
         parts = [p.strip() for p in self.values_edit.text().split(",") if p.strip()]
         if param == "init_method":
             return param, parts
-        return param, [int(p) for p in parts]
+        try:
+            return param, [int(p) for p in parts]
+        except ValueError:
+            raise InvalidConfigError(f"Giá trị của {param} phải là số nguyên, cách nhau bởi dấu phẩy") from None
 
     def set_busy(self, busy: bool) -> None:
         for b in (self.run_button, self.elbow_button, self.compare_button):
