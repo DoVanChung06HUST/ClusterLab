@@ -10,7 +10,8 @@ from clusterlab.shared.exceptions.clustering_errors import InvalidConfigError
 
 INIT_RANDOM = "random"
 INIT_KMEANS_PLUS_PLUS = "kmeans++"
-SUPPORTED_INIT_METHODS = (INIT_RANDOM, INIT_KMEANS_PLUS_PLUS)
+INIT_MAXIMIN = "maximin"
+SUPPORTED_INIT_METHODS = (INIT_RANDOM, INIT_KMEANS_PLUS_PLUS, INIT_MAXIMIN)
 
 
 def _is_int(value) -> bool:
