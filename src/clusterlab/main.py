@@ -16,6 +16,7 @@ def main() -> int:
     from clusterlab.presentation.style import STYLESHEET
     from clusterlab.shared.exceptions import ConfigFileError
     from clusterlab.shared.models import AppConfig
+    from clusterlab.shared.paths import resource_path
 
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
     app = QApplication(sys.argv)
@@ -27,6 +28,9 @@ def main() -> int:
     except ConfigFileError as exc:
         QMessageBox.warning(None, "ClusterLab", f"{exc}\nDùng cấu hình mặc định.")
         config = AppConfig()
+
+    samples = resource_path(config.sample_data_dir)
+    logging.getLogger("clusterlab").info("Thư mục dữ liệu mẫu: %s (tồn tại: %s)", samples, samples.is_dir())
 
     data_controller = create_data_controller()
     clustering_controller = create_clustering_controller()
