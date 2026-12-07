@@ -1,0 +1,11 @@
+# Lõi tính toán và dữ liệu
+numpy>=2.1
+pandas>=2.2.3
+
+# Giao diện và biểu đồ
+PySide6>=6.8
+matplotlib>=3.10
+
+# Kiểm thử và đóng gói
+pytest>=8.0
+pyinstaller>=6.11
