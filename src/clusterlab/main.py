@@ -1,30 +1,42 @@
-"""Điểm bắt đầu chương trình: lắp các lớp thực thi rồi mở cửa sổ chính.
+"""Điểm bắt đầu chương trình: đọc cấu hình, lắp các lớp thực thi và mở cửa sổ chính.
 
-Chạy:  python -m clusterlab.main
+Chạy:  python -m clusterlab.main [file_dữ_liệu]
 """
 
+import logging
 import sys
 
 
 def main() -> int:
-    from PySide6.QtWidgets import QApplication
+    from PySide6.QtWidgets import QApplication, QMessageBox
 
-    from clusterlab.business.controllers import DataController, create_clustering_controller
-    from clusterlab.business.preprocessing import DataPreprocessor
-    from clusterlab.data_access.readers.csv_reader import CSVReader
+    from clusterlab.business.controllers import create_clustering_controller, create_data_controller
+    from clusterlab.data_access.config_loader import load_app_config
     from clusterlab.presentation.main_window import MainWindow
     from clusterlab.presentation.style import STYLESHEET
+    from clusterlab.shared.exceptions import ConfigFileError
+    from clusterlab.shared.models import AppConfig
 
+    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
     app = QApplication(sys.argv)
     app.setStyle("Fusion")
     app.setStyleSheet(STYLESHEET)
-    window = MainWindow(
-        data_controller=DataController(CSVReader(), DataPreprocessor()),
-        clustering_controller=create_clustering_controller(),
-    )
+
+    try:
+        config = load_app_config()
+    except ConfigFileError as exc:
+        QMessageBox.warning(None, "ClusterLab", f"{exc}\nDùng cấu hình mặc định.")
+        config = AppConfig()
+
+    data_controller = create_data_controller()
+    clustering_controller = create_clustering_controller()
+    # Ghép nối hai phân hệ: dữ liệu gốc đổi thì kết quả phân cụm hiện tại hết hiệu lực (BR08)
+    data_controller.add_change_listener(lambda _ds: clustering_controller.invalidate())
+
+    window = MainWindow(data_controller, clustering_controller, config)
     window.show()
-    if len(sys.argv) > 1:  # cho phép mở sẵn file: python -m clusterlab.main datasets/ba_cum.csv
-        window.load_csv(sys.argv[1])
+    if len(sys.argv) > 1:
+        window.load_file(sys.argv[1])
     return app.exec()
 
 
