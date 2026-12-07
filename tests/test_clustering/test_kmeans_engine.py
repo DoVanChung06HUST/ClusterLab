@@ -27,7 +27,7 @@ class FixedInitializer(CentroidInitializer):
         return self.centroids.copy()
 
 
-@pytest.mark.parametrize("method", ["random", "kmeans++"])
+@pytest.mark.parametrize("method", ["random", "kmeans++", "maximin"])
 @pytest.mark.parametrize("seed", range(10))
 def test_six_points_wcss_is_16_over_3(six_points, method, seed):
     result = KMeansEngine().fit(six_points, KMeansConfig(k=2, init_method=method, seed=seed))
