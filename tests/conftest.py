@@ -3,7 +3,7 @@ import pytest
 
 from clusterlab.shared.exceptions import ResultNotFoundError
 from clusterlab.shared.interfaces import ResultRepository
-from clusterlab.shared.models import ClusteringResult, PreparedDataset
+from clusterlab.shared.models import ClusteringResult, DataRow, Dataset, Feature, FeatureType, PreparedDataset
 
 SIX_POINTS = np.array([[1, 1], [1, 3], [2, 2], [6, 5], [7, 4], [7, 6]], dtype=float)
 
@@ -41,3 +41,23 @@ class DictResultRepository(ResultRepository):
 
     def list_all(self) -> list[ClusteringResult]:
         return list(self._results.values())
+
+
+
+@pytest.fixture
+def small_dataset() -> Dataset:
+    """5 dòng: dòng 2 thiếu x, dòng 3 có y không hợp lệ, dòng 5 trùng dòng 1; cột c hằng."""
+    features = [
+        Feature("ten", FeatureType.TEXT),
+        Feature("x"),
+        Feature("y"),
+        Feature("c"),
+    ]
+    rows = [
+        DataRow(1, ("a", 1.0, 10.0, 7.0)),
+        DataRow(2, ("b", None, 20.0, 7.0)),
+        DataRow(3, ("c", 3.0, "abc", 7.0)),
+        DataRow(4, ("d", 5.0, 40.0, 7.0)),
+        DataRow(5, ("e", 1.0, 10.0, 7.0)),
+    ]
+    return Dataset("small", features, rows)
