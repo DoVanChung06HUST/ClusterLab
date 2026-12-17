@@ -45,6 +45,11 @@ class PreparedDataset:
         object.__setattr__(self, "row_ids", row_ids)
         object.__setattr__(self, "feature_names", feature_names)
 
+    def validate(self) -> None:
+        """Check that the prepared matrix is ready for clustering."""
+        if not self.X.size or not np.isfinite(self.X).all():
+            raise ValueError("Ma trận đặc trưng phải khác rỗng và hữu hạn")
+
     @property
     def n_samples(self) -> int:
         return self.X.shape[0]
