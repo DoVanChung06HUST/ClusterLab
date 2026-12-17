@@ -45,17 +45,20 @@ class Dataset:
         self._name = name
         self._features = features
         self._index = {n: i for i, n in enumerate(names)}
-        self._rows: list[DataRow] = []
         self._version = 0
+        self._rows: list[DataRow] = list(rows)
+        self.validate()
+        self._rows = [self._normalized(row) for row in self._rows]
+        self._next_id = max((row.row_id for row in self._rows), default=0) + 1
+
+    def validate(self) -> None:
         seen = set()
-        for row in rows:
-            if len(row.values) != len(features):
-                raise ValueError(f"Dòng {row.row_id} có {len(row.values)} giá trị, cần {len(features)}")
+        for row in self._rows:
+            if len(row.values) != len(self._features):
+                raise ValueError(f"Dòng {row.row_id} có {len(row.values)} giá trị, cần {len(self._features)}")
             if row.row_id in seen:
                 raise ValueError(f"ID dòng bị trùng: {row.row_id}")
             seen.add(row.row_id)
-            self._rows.append(self._normalized(row))
-        self._next_id = max(seen, default=0) + 1
 
     # ---------- truy vấn ----------
 
@@ -123,6 +126,8 @@ class Dataset:
         """Đưa lại một dòng đã xóa về đúng vị trí cũ (dùng khi Undo)."""
         if any(r.row_id == row.row_id for r in self._rows):
             raise ValueError(f"ID dòng bị trùng: {row.row_id}")
+        if len(row.values) != len(self._features):
+            raise ValueError(f"Cần {len(self._features)} giá trị cho một dòng")
         self._insert(index, self._normalized(row))
 
     def delete_row(self, row_id: int) -> tuple[int, DataRow]:
@@ -130,6 +135,15 @@ class Dataset:
         row = self._rows.pop(i)
         self._version += 1
         return i, row
+
+    def update_row(self, row_id: int, values: Sequence[Any]) -> tuple:
+        if len(values) != len(self._features):
+            raise ValueError(f"Cần {len(self._features)} giá trị cho một dòng")
+        index = self.index_of(row_id)
+        previous = self._rows[index]
+        self._rows[index] = self._normalized(DataRow(row_id, tuple(values)))
+        self._version += 1
+        return previous.values
 
     def update_value(self, row_id: int, column: str, value: Any) -> Any:
         """Gán giá trị mới, trả giá trị cũ để Undo."""
