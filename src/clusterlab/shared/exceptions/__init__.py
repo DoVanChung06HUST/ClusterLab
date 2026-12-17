@@ -7,16 +7,21 @@ from clusterlab.shared.exceptions.clustering_errors import (
     ResultNotFoundError,
 )
 from clusterlab.shared.exceptions.data_errors import (
+    CommandError,
     ConfigFileError,
     DataError,
+    DataFormatError,
     EmptyDatasetError,
+    ExportError,
     FeatureSelectionError,
     InvalidDataError,
     RowNotFoundError,
+    UnsupportedFileTypeError,
 )
 
 __all__ = [
     "ClusterLabError", "ClusteringError", "ControllerStateError", "EmptyClusterError",
-    "InvalidConfigError", "ResultNotFoundError", "ConfigFileError", "DataError",
-    "EmptyDatasetError", "FeatureSelectionError", "InvalidDataError", "RowNotFoundError",
+    "InvalidConfigError", "ResultNotFoundError", "CommandError", "ConfigFileError",
+    "DataError", "DataFormatError", "EmptyDatasetError", "ExportError",
+    "FeatureSelectionError", "InvalidDataError", "RowNotFoundError", "UnsupportedFileTypeError",
 ]
