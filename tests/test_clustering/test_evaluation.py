@@ -59,6 +59,32 @@ def test_invalid_chunk_size_rejected():
         ClusterEvaluator(chunk_size=0)
 
 
+def test_silhouette_sample_larger_than_data_is_exact():
+    rng = np.random.default_rng(4)
+    X = rng.normal(size=(50, 2))
+    labels = rng.integers(1, 3, size=50)
+    full, _ = ClusterEvaluator().compute_silhouette(X, labels)
+    value, _ = ClusterEvaluator(sample_size=50).compute_silhouette(X, labels)
+    assert value == full
+
+
+def test_silhouette_sample_is_close_and_reproducible():
+    rng = np.random.default_rng(5)
+    centers = np.array([[0, 0], [8, 0], [0, 8]])
+    X = np.vstack([rng.normal(c, 1.0, size=(400, 2)) for c in centers])
+    labels = np.repeat([1, 2, 3], 400)
+    full, _ = ClusterEvaluator().compute_silhouette(X, labels)
+    a, _ = ClusterEvaluator(sample_size=300, seed=1).compute_silhouette(X, labels)
+    b, _ = ClusterEvaluator(sample_size=300, seed=1).compute_silhouette(X, labels)
+    assert a == b
+    assert a == pytest.approx(full, abs=0.03)
+
+
+def test_invalid_sample_size_rejected():
+    with pytest.raises(ValueError):
+        ClusterEvaluator(sample_size=2)
+
+
 def test_silhouette_singleton_cluster_counts_as_zero():
     X = np.array([[0.0], [1.0], [10.0]])
     value, _ = ClusterEvaluator().compute_silhouette(X, np.array([1, 1, 2]))
