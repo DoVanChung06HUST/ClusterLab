@@ -18,6 +18,8 @@ pip install -e .
 python -m clusterlab.main                          # mở giao diện
 python -m clusterlab.main datasets/khach_hang.csv  # mở kèm tệp dữ liệu
 python scripts/demo_core.py                        # demo lõi K-Means trên terminal
+python scripts/compare_init.py                      # tái lập bảng so sánh ba cách khởi tạo
+python scripts/benchmark.py                         # đo thời gian phân cụm và Silhouette
 ```
 
 ## Kiểm thử
@@ -40,9 +42,11 @@ Script cài thư viện, chạy toàn bộ kiểm thử rồi gọi `pyinstaller
 
 Workflow `.github/workflows/build-windows.yml` làm đúng các bước trên trên máy Windows của GitHub mỗi lần push lên `main`, chạy thử `ClusterLab.exe` 20 giây và lưu tệp exe làm artifact. Push tag `v*` (ví dụ `v1.0.0`) thì tệp exe được đính kèm vào Release.
 
+Workflow `.github/workflows/tests.yml` chạy bộ kiểm thử trên Ubuntu với Python 3.10 và 3.13 cho mọi lần push và pull request.
+
 ## Cấu hình
 
-Giá trị mặc định của giao diện nằm trong `configs/app_config.json` (K, phương pháp khởi tạo, `max_iter`, `tolerance`, seed, `n_init`, khoảng K cho Elbow, chuẩn hóa, cách xử lý giá trị thiếu). Tệp sai định dạng thì ứng dụng báo và dùng giá trị mặc định.
+Giá trị mặc định của giao diện nằm trong `configs/app_config.json` (K, phương pháp khởi tạo, `max_iter`, `tolerance`, seed, `n_init`, khoảng K cho Elbow, chuẩn hóa, cách xử lý giá trị thiếu). `silhouette_sample_size` bằng 0 thì Silhouette tính trên toàn bộ điểm; đặt một số dương (ví dụ 2000) để ước lượng trên mẫu ngẫu nhiên khi dữ liệu lớn. Tệp sai định dạng thì ứng dụng báo và dùng giá trị mặc định.
 
 ## Cấu trúc
 
