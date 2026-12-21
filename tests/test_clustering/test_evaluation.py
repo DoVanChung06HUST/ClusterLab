@@ -44,6 +44,21 @@ def test_silhouette_matches_definition(seed):
     assert value == pytest.approx(naive_silhouette(X, list(labels)))
 
 
+@pytest.mark.parametrize("chunk", [1, 7, 64, 5000])
+def test_silhouette_same_for_any_chunk_size(chunk):
+    rng = np.random.default_rng(3)
+    X = rng.normal(size=(200, 4))
+    labels = rng.integers(1, 4, size=200)
+    full, _ = ClusterEvaluator(chunk_size=10_000).compute_silhouette(X, labels)
+    value, _ = ClusterEvaluator(chunk_size=chunk).compute_silhouette(X, labels)
+    assert value == pytest.approx(full, abs=1e-10)
+
+
+def test_invalid_chunk_size_rejected():
+    with pytest.raises(ValueError):
+        ClusterEvaluator(chunk_size=0)
+
+
 def test_silhouette_singleton_cluster_counts_as_zero():
     X = np.array([[0.0], [1.0], [10.0]])
     value, _ = ClusterEvaluator().compute_silhouette(X, np.array([1, 1, 2]))

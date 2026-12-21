@@ -10,7 +10,20 @@ from clusterlab.business.clustering.validation import validate_matrix
 from clusterlab.shared.models import ClusteringResult, EvaluationResult
 
 
+DEFAULT_CHUNK_SIZE = 1024
+
+
 class ClusterEvaluator:
+    def __init__(self, chunk_size: int = DEFAULT_CHUNK_SIZE) -> None:
+        """chunk_size: số điểm xử lý mỗi lần khi tính Silhouette.
+
+        Ma trận khoảng cách được tính theo từng khối chunk_size x n thay vì cả
+        n x n, nên bộ nhớ tạm chỉ tăng tuyến tính theo n.
+        """
+        if chunk_size < 1:
+            raise ValueError("chunk_size phải là số nguyên dương")
+        self._chunk_size = int(chunk_size)
+
     def compute_wcss(self, X: np.ndarray, labels: np.ndarray, centroids: np.ndarray) -> float:
         """labels dùng nhãn công khai 1..K, centroids[j-1] là tâm cụm j."""
         X = np.asarray(X, dtype=float)
@@ -35,13 +48,19 @@ class ClusterEvaluator:
         if n_labels > n - 1:
             return None, f"Silhouette không xác định: {n_labels} cụm với {n} điểm (cần tối đa n - 1)"
 
-        diff = X[:, None, :] - X[None, :, :]
-        dist = np.sqrt(np.einsum("ijk,ijk->ij", diff, diff))
         counts = np.bincount(inv, minlength=n_labels)
         # sums[i, c] = tổng khoảng cách từ điểm i tới các điểm của cụm c
         sums = np.zeros((n, n_labels))
-        for c in range(n_labels):
-            sums[:, c] = dist[:, inv == c].sum(axis=1)
+        onehot = np.zeros((n, n_labels))
+        onehot[np.arange(n), inv] = 1.0
+        sq = np.einsum("ij,ij->i", X, X)
+        for start in range(0, n, self._chunk_size):
+            stop = min(start + self._chunk_size, n)
+            block = sq[start:stop, None] + sq[None, :] - 2.0 * (X[start:stop] @ X.T)
+            np.maximum(block, 0.0, out=block)
+            np.sqrt(block, out=block)
+            block[np.arange(stop - start), np.arange(start, stop)] = 0.0
+            sums[start:stop] = block @ onehot
 
         own = inv
         own_count = counts[own]
