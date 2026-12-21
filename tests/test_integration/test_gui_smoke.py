@@ -138,3 +138,9 @@ def test_gui_exports_elbow_and_comparison_tables(qapp, window, tmp_path):
     win.on_prepare()  # chuẩn bị lại dữ liệu: bảng cũ không còn được xuất
     assert not kp.export_elbow_button.isEnabled()
     assert win.errors == []
+
+
+def test_window_title_shows_version(window):
+    from clusterlab import __version__
+
+    assert __version__ in window.windowTitle()

@@ -31,6 +31,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from clusterlab import __version__
 from clusterlab.business.controllers import ClusteringController, DataController
 from clusterlab.presentation.views import DataPanel, DataTableView, KMeansPanel
 from clusterlab.presentation.visualization import PlotCanvas, draw_elbow, draw_iteration
@@ -52,7 +53,7 @@ class MainWindow(QMainWindow):
     def __init__(self, data_controller: DataController, clustering_controller: ClusteringController,
                  config: AppConfig) -> None:
         super().__init__()
-        self.setWindowTitle("ClusterLab - Phân cụm K-Means")
+        self.setWindowTitle(f"ClusterLab {__version__} - Phân cụm K-Means")
         self.resize(1320, 860)
         self._data = data_controller
         self._clustering = clustering_controller
