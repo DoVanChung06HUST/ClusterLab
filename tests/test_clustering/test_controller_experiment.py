@@ -96,6 +96,16 @@ def test_compare_k_values(three_blobs):
     assert wcss[1] < wcss[0]
 
 
+def test_experiment_rows_follow_runs(three_blobs):
+    exp = ExperimentRunner().run(three_blobs, KMeansConfig(k=3, seed=1), "init_method",
+                                 ["random", "kmeans++", "maximin"])
+    rows = exp.to_rows()
+    assert len(rows[0]) == len(exp.COLUMNS)
+    assert [r[1] for r in rows] == ["random", "kmeans++", "maximin"]
+    for row, run, ev in zip(rows, exp.runs, exp.evaluations):
+        assert row[0] == run.run_id and row[6] == ev.wcss and row[8] == run.n_iter
+
+
 def test_compare_rejects_bad_input(six_points):
     runner = ExperimentRunner()
     cfg = KMeansConfig(k=2, seed=0)
