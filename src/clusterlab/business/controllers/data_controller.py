@@ -158,6 +158,10 @@ class DataController:
         result = self._repository.get(request.run_id)
         return self._exporter.export(request, result, evaluation)
 
+    def export_table(self, path, columns, rows) -> Path:
+        """Xuất bảng Elbow hoặc bảng so sánh thực nghiệm ra CSV."""
+        return self._exporter.export_table(path, columns, rows)
+
     # ---------- nội bộ ----------
 
     def _notify(self) -> None:
