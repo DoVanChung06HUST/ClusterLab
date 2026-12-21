@@ -117,3 +117,14 @@ def test_compare_rejects_bad_input(six_points):
         runner.run(six_points, cfg, "prepared_dataset", [1, 2])
     with pytest.raises(InvalidConfigError):
         runner.run(six_points, cfg, "init_method", ["random", "abc"])
+
+
+def test_controller_can_sample_silhouette(three_blobs):
+    full = create_clustering_controller(DictResultRepository())
+    sampled = create_clustering_controller(DictResultRepository(), silhouette_sample_size=60)
+    for c in (full, sampled):
+        c.set_dataset(three_blobs)
+        c.configure(k=3, seed=0)
+        c.run()
+    a, b = full.evaluate().silhouette, sampled.evaluate().silhouette
+    assert a != b and abs(a - b) < 0.05

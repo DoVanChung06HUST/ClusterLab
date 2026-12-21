@@ -152,13 +152,17 @@ class ClusteringController:
         return self._current
 
 
-def create_clustering_controller(repository: ResultRepository) -> ClusteringController:
+def create_clustering_controller(
+    repository: ResultRepository,
+    silhouette_sample_size: Optional[int] = None,
+) -> ClusteringController:
     """Lắp các thành phần mặc định; engine dùng chung cho Elbow và thực nghiệm.
 
     Kho lưu kết quả được truyền từ ngoài vào (cài đặt ResultRepository nằm ở data_access).
+    silhouette_sample_size: None hoặc 0 thì Silhouette tính trên toàn bộ điểm.
     """
     engine = KMeansEngine()
-    evaluator = ClusterEvaluator()
+    evaluator = ClusterEvaluator(sample_size=silhouette_sample_size or None)
     return ClusteringController(
         engine=engine,
         evaluator=evaluator,

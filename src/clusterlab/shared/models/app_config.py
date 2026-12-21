@@ -21,6 +21,8 @@ class AppConfig:
     default_missing_strategy: str = "drop"
     preview_rows: int = 500
     sample_data_dir: str = "datasets"
+    # 0: tính Silhouette trên toàn bộ điểm; > 0: ước lượng trên mẫu ngẫu nhiên cỡ này
+    silhouette_sample_size: int = 0
 
     @classmethod
     def from_dict(cls, data: dict) -> "AppConfig":
@@ -42,4 +44,6 @@ class AppConfig:
         if (config.preview_rows < 1 or config.default_k < 1 or config.default_max_iter < 1
                 or config.default_n_init < 1):
             raise ConfigFileError("preview_rows, default_k, default_max_iter, default_n_init phải dương")
+        if config.silhouette_sample_size < 0 or 0 < config.silhouette_sample_size < 3:
+            raise ConfigFileError("silhouette_sample_size phải bằng 0 hoặc từ 3 trở lên")
         return config
