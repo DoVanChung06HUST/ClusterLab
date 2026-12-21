@@ -135,3 +135,11 @@ def test_elbow_rejects_bad_ranges(six_points):
         an.analyze(six_points, [1, 2], KMeansConfig(k=1))
     with pytest.raises(InvalidConfigError):
         an.analyze(six_points, [1, 2, 7], KMeansConfig(k=1))
+
+
+def test_elbow_rows_mark_suggested_k(three_blobs):
+    elbow = ElbowAnalyzer().analyze(three_blobs, range(1, 7), KMeansConfig(k=2, seed=0))
+    rows = elbow.to_rows()
+    assert [r[0] for r in rows] == list(range(1, 7))
+    assert [r[1] for r in rows] == [p.wcss for p in elbow.points]
+    assert [r[0] for r in rows if r[3]] == [elbow.suggested_k]
