@@ -143,3 +143,10 @@ def test_elbow_rows_mark_suggested_k(three_blobs):
     assert [r[0] for r in rows] == list(range(1, 7))
     assert [r[1] for r in rows] == [p.wcss for p in elbow.points]
     assert [r[0] for r in rows if r[3]] == [elbow.suggested_k]
+
+
+@pytest.mark.parametrize("scale", [0.001, 1.0, 1e6])
+def test_detect_elbow_ignores_wcss_scale(scale):
+    ks = [1, 2, 3, 4, 5, 6]
+    wcss = np.array([100.0, 40.0, 12.0, 10.0, 9.0, 8.5])
+    assert ElbowAnalyzer().detect_elbow(ks, wcss * scale) == 3
