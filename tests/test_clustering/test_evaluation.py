@@ -44,6 +44,47 @@ def test_silhouette_matches_definition(seed):
     assert value == pytest.approx(naive_silhouette(X, list(labels)))
 
 
+@pytest.mark.parametrize("chunk", [1, 7, 64, 5000])
+def test_silhouette_same_for_any_chunk_size(chunk):
+    rng = np.random.default_rng(3)
+    X = rng.normal(size=(200, 4))
+    labels = rng.integers(1, 4, size=200)
+    full, _ = ClusterEvaluator(chunk_size=10_000).compute_silhouette(X, labels)
+    value, _ = ClusterEvaluator(chunk_size=chunk).compute_silhouette(X, labels)
+    assert value == pytest.approx(full, abs=1e-10)
+
+
+def test_invalid_chunk_size_rejected():
+    with pytest.raises(ValueError):
+        ClusterEvaluator(chunk_size=0)
+
+
+def test_silhouette_sample_larger_than_data_is_exact():
+    rng = np.random.default_rng(4)
+    X = rng.normal(size=(50, 2))
+    labels = rng.integers(1, 3, size=50)
+    full, _ = ClusterEvaluator().compute_silhouette(X, labels)
+    value, _ = ClusterEvaluator(sample_size=50).compute_silhouette(X, labels)
+    assert value == full
+
+
+def test_silhouette_sample_is_close_and_reproducible():
+    rng = np.random.default_rng(5)
+    centers = np.array([[0, 0], [8, 0], [0, 8]])
+    X = np.vstack([rng.normal(c, 1.0, size=(400, 2)) for c in centers])
+    labels = np.repeat([1, 2, 3], 400)
+    full, _ = ClusterEvaluator().compute_silhouette(X, labels)
+    a, _ = ClusterEvaluator(sample_size=300, seed=1).compute_silhouette(X, labels)
+    b, _ = ClusterEvaluator(sample_size=300, seed=1).compute_silhouette(X, labels)
+    assert a == b
+    assert a == pytest.approx(full, abs=0.03)
+
+
+def test_invalid_sample_size_rejected():
+    with pytest.raises(ValueError):
+        ClusterEvaluator(sample_size=2)
+
+
 def test_silhouette_singleton_cluster_counts_as_zero():
     X = np.array([[0.0], [1.0], [10.0]])
     value, _ = ClusterEvaluator().compute_silhouette(X, np.array([1, 1, 2]))
@@ -94,3 +135,18 @@ def test_elbow_rejects_bad_ranges(six_points):
         an.analyze(six_points, [1, 2], KMeansConfig(k=1))
     with pytest.raises(InvalidConfigError):
         an.analyze(six_points, [1, 2, 7], KMeansConfig(k=1))
+
+
+def test_elbow_rows_mark_suggested_k(three_blobs):
+    elbow = ElbowAnalyzer().analyze(three_blobs, range(1, 7), KMeansConfig(k=2, seed=0))
+    rows = elbow.to_rows()
+    assert [r[0] for r in rows] == list(range(1, 7))
+    assert [r[1] for r in rows] == [p.wcss for p in elbow.points]
+    assert [r[0] for r in rows if r[3]] == [elbow.suggested_k]
+
+
+@pytest.mark.parametrize("scale", [0.001, 1.0, 1e6])
+def test_detect_elbow_ignores_wcss_scale(scale):
+    ks = [1, 2, 3, 4, 5, 6]
+    wcss = np.array([100.0, 40.0, 12.0, 10.0, 9.0, 8.5])
+    assert ElbowAnalyzer().detect_elbow(ks, wcss * scale) == 3

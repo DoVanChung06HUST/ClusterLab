@@ -31,6 +31,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from clusterlab import __version__
 from clusterlab.business.controllers import ClusteringController, DataController
 from clusterlab.presentation.views import DataPanel, DataTableView, KMeansPanel
 from clusterlab.presentation.visualization import PlotCanvas, draw_elbow, draw_iteration
@@ -52,7 +53,7 @@ class MainWindow(QMainWindow):
     def __init__(self, data_controller: DataController, clustering_controller: ClusteringController,
                  config: AppConfig) -> None:
         super().__init__()
-        self.setWindowTitle("ClusterLab - Phân cụm K-Means")
+        self.setWindowTitle(f"ClusterLab {__version__} - Phân cụm K-Means")
         self.resize(1320, 860)
         self._data = data_controller
         self._clustering = clustering_controller
@@ -60,6 +61,8 @@ class MainWindow(QMainWindow):
         self._pool = QThreadPool.globalInstance()
         self._workers: set[ClusteringWorker] = set()
         self._last_evaluation = None
+        self._last_elbow = None
+        self._last_experiment = None
 
         self.data_panel = DataPanel(config.default_scaling, config.default_missing_strategy)
         self.kmeans_panel = KMeansPanel()
@@ -211,6 +214,8 @@ class MainWindow(QMainWindow):
         kp.compare_button.clicked.connect(self.on_compare)
         kp.export_csv_button.clicked.connect(lambda: self.on_export("csv"))
         kp.export_json_button.clicked.connect(lambda: self.on_export("json"))
+        kp.export_elbow_button.clicked.connect(lambda: self.on_export_table("elbow"))
+        kp.export_compare_button.clicked.connect(lambda: self.on_export_table("compare"))
         self.iter_slider.valueChanged.connect(self._show_iteration)
         self.prev_button.clicked.connect(lambda: self.iter_slider.setValue(self.iter_slider.value() - 1))
         self.next_button.clicked.connect(self._step_forward)
@@ -390,6 +395,8 @@ class MainWindow(QMainWindow):
         self._start(ClusteringWorker(self._clustering.suggest_k, ks), self._on_elbow_done)
 
     def _on_elbow_done(self, elbow) -> None:
+        self._last_elbow = elbow
+        self._update_table_export()
         draw_elbow(self.elbow_canvas, elbow)
         self.tabs.setCurrentIndex(2)
         text = elbow.suggested_k if elbow.suggested_k is not None else "không có điểm gãy rõ ràng"
@@ -405,6 +412,8 @@ class MainWindow(QMainWindow):
             self._start(ClusteringWorker(self._clustering.compare, *req), self._on_compare_done)
 
     def _on_compare_done(self, experiment) -> None:
+        self._last_experiment = experiment
+        self._update_table_export()
         self._fill_metrics(list(zip(experiment.runs, experiment.evaluations)))
         self.metrics_note.setText(
             f"So sánh theo tham số '{experiment.varied_parameter}' trên cùng dữ liệu, các tham số khác giữ nguyên."
@@ -432,6 +441,27 @@ class MainWindow(QMainWindow):
         if saved is not None:
             self.statusBar().showMessage(f"Đã lưu {saved}")
         return saved
+
+    def on_export_table(self, kind: str) -> None:
+        default = "elbow.csv" if kind == "elbow" else "so_sanh.csv"
+        path, _ = QFileDialog.getSaveFileName(self, "Lưu bảng số liệu", default, "CSV (*.csv)")
+        if path:
+            self.export_table(path, kind)
+
+    def export_table(self, path: str, kind: str):
+        """kind = "elbow" hoặc "compare"; xuất bảng gần nhất của loại đó."""
+        source = self._last_elbow if kind == "elbow" else self._last_experiment
+        if source is None:
+            return None
+        saved = self._guard(self._data.export_table, path, source.COLUMNS, source.to_rows())
+        if saved is not None:
+            self.statusBar().showMessage(f"Đã lưu {saved}")
+        return saved
+
+    def _update_table_export(self) -> None:
+        self.kmeans_panel.set_table_export_enabled(
+            elbow=self._last_elbow is not None, compare=self._last_experiment is not None
+        )
 
     # ---------- bảng ----------
 
@@ -505,6 +535,9 @@ class MainWindow(QMainWindow):
         self._reset_stats()
         self.kmeans_panel.set_export_enabled(False)
         self._last_evaluation = None
+        self._last_elbow = None
+        self._last_experiment = None
+        self._update_table_export()
 
 
 class _StatCard(QFrame):

@@ -10,5 +10,6 @@
     "default_scaling": "zscore",
     "default_missing_strategy": "drop",
     "preview_rows": 500,
-    "sample_data_dir": "datasets"
+    "sample_data_dir": "datasets",
+    "silhouette_sample_size": 0
 }

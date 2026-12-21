@@ -126,6 +126,20 @@ def test_max_iter_stop_is_not_converged(six_points):
     assert result.n_iter == 1
 
 
+def test_large_tolerance_stops_when_labels_still_change(six_points):
+    # Tâm đầu (1,1), (1,3): vòng 1 tâm dịch chuyển khoảng 4,5 đơn vị, nhãn vẫn đổi
+    engine = KMeansEngine({"random": FixedInitializer([[1, 1], [1, 3]])})
+    result = engine.fit(six_points, KMeansConfig(k=2, init_method="random", tolerance=10.0))
+    assert result.stop_reason is StopReason.TOLERANCE_REACHED
+    assert result.converged and result.n_iter == 1
+
+
+def test_labels_unchanged_takes_priority_over_tolerance(six_points):
+    engine = KMeansEngine({"random": FixedInitializer([[4 / 3, 2], [20 / 3, 5]])})
+    result = engine.fit(six_points, KMeansConfig(k=2, init_method="random", tolerance=10.0))
+    assert result.stop_reason is StopReason.LABELS_UNCHANGED
+
+
 def test_tie_goes_to_lower_index():
     engine = KMeansEngine()
     X = np.array([[1.0, 0.0]])

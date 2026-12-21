@@ -35,7 +35,7 @@ def main() -> int:
 
     repository = InMemoryResultRepository()
     data_controller = create_data_controller(repository)
-    clustering_controller = create_clustering_controller(repository)
+    clustering_controller = create_clustering_controller(repository, config.silhouette_sample_size)
     # Ghép nối hai phân hệ: dữ liệu gốc đổi thì kết quả phân cụm hiện tại hết hiệu lực (BR08)
     data_controller.add_change_listener(lambda _ds: clustering_controller.invalidate())
 

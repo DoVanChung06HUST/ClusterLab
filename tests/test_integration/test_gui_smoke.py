@@ -112,3 +112,35 @@ def test_gui_n_init_escapes_local_minimum(qapp, window):
     assert best.wcss < single.wcss
     assert win.stat_cards["n_init"].value().startswith("10")
     assert win.metrics_table.item(0, 4).text() == "10"
+
+
+def test_gui_exports_elbow_and_comparison_tables(qapp, window, tmp_path):
+    win = window
+    assert win.load_file(str(resource_path("datasets", "ba_cum.csv")))
+    win.on_prepare()
+    kp = win.kmeans_panel
+    assert not kp.export_elbow_button.isEnabled() and not kp.export_compare_button.isEnabled()
+
+    win.on_elbow()
+    settle(qapp)
+    assert kp.export_elbow_button.isEnabled()
+    elbow_csv = win.export_table(str(tmp_path / "elbow.csv"), "elbow")
+    lines = elbow_csv.read_text(encoding="utf-8-sig").splitlines()
+    assert lines[0] == "k,wcss,run_id,suggested"
+    assert len(lines) == 1 + len(win._last_elbow.points)
+
+    kp.param_combo.setCurrentText("init_method")
+    win.on_compare()
+    settle(qapp)
+    compare_csv = win.export_table(str(tmp_path / "so_sanh.csv"), "compare")
+    assert len(compare_csv.read_text(encoding="utf-8-sig").splitlines()) == 4
+
+    win.on_prepare()  # chuẩn bị lại dữ liệu: bảng cũ không còn được xuất
+    assert not kp.export_elbow_button.isEnabled()
+    assert win.errors == []
+
+
+def test_window_title_shows_version(window):
+    from clusterlab import __version__
+
+    assert __version__ in window.windowTitle()

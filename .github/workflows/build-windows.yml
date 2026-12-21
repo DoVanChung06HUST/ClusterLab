@@ -1,0 +1,74 @@
+name: Build Windows
+
+# Chạy kiểm thử và đóng gói ClusterLab.exe trên Windows.
+# Push tag dạng v1.0.0 thì tệp exe được đính kèm vào bản phát hành (Release).
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag của release cần đính kèm ClusterLab.exe (để trống nếu chỉ build)"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Cài thư viện
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install -e .
+
+      - name: Chạy kiểm thử
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: python -m pytest -q
+
+      - name: Đóng gói bằng PyInstaller
+        run: pyinstaller clusterlab.spec --noconfirm
+
+      - name: Chạy thử tệp exe
+        shell: pwsh
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          $p = Start-Process -FilePath dist\ClusterLab.exe -ArgumentList "datasets\khach_hang.csv" -PassThru
+          Start-Sleep -Seconds 20
+          if ($p.HasExited) { throw "ClusterLab.exe dừng sớm, mã thoát $($p.ExitCode)" }
+          Stop-Process -Id $p.Id -Force
+          "{0:N1} MB" -f ((Get-Item dist\ClusterLab.exe).Length / 1MB)
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ClusterLab-windows
+          path: dist/ClusterLab.exe
+
+      - name: Đính kèm vào Release
+        if: startsWith(github.ref, 'refs/tags/v') || inputs.tag != ''
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag != '' && inputs.tag || github.ref_name }}
+        run: |
+          gh release view $env:TAG *> $null
+          if ($LASTEXITCODE -eq 0) {
+            # Release đã tạo sẵn trên giao diện web: chỉ gắn thêm tệp exe
+            gh release upload $env:TAG dist/ClusterLab.exe --clobber
+          } else {
+            gh release create $env:TAG dist/ClusterLab.exe --title "ClusterLab $env:TAG" --notes "Tệp chạy cho Windows 10/11 (64-bit), không cần cài Python."
+          }

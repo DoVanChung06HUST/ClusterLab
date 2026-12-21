@@ -87,3 +87,33 @@ def test_config_loader(tmp_path):
     bad.write_text('{"khoa_la": 1}', encoding="utf-8")
     with pytest.raises(ConfigFileError):
         load_app_config(bad)
+
+
+def test_export_table_formats_cells(tmp_path):
+    path = ResultExporter().export_table(
+        tmp_path / "bang", ["k", "wcss", "silhouette", "suggested"],
+        [(2, 12.3456789, 0.5, False), (3, 4.0, None, True)],
+    )
+    assert path.suffix == ".csv"
+    with open(path, encoding="utf-8-sig") as f:
+        rows = list(csv.reader(f))
+    assert rows == [["k", "wcss", "silhouette", "suggested"],
+                    ["2", "12.3457", "0.5", "0"],
+                    ["3", "4", "N/A", "1"]]
+
+
+def test_export_table_unwritable_path_raises(tmp_path):
+    blocker = tmp_path / "file.txt"
+    blocker.write_text("x")
+    with pytest.raises(ExportError):
+        ResultExporter().export_table(blocker / "sub" / "bang.csv", ["a"], [(1,)])
+
+
+def test_config_silhouette_sample_size(tmp_path):
+    assert load_app_config().silhouette_sample_size == 0
+    path = tmp_path / "cfg.json"
+    path.write_text('{"silhouette_sample_size": 2000}', encoding="utf-8")
+    assert load_app_config(path).silhouette_sample_size == 2000
+    path.write_text('{"silhouette_sample_size": 2}', encoding="utf-8")
+    with pytest.raises(ConfigFileError):
+        load_app_config(path)
