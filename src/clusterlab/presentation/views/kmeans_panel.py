@@ -10,6 +10,7 @@ from PySide6.QtWidgets import (
     QComboBox,
     QDoubleSpinBox,
     QFormLayout,
+    QGridLayout,
     QGroupBox,
     QHBoxLayout,
     QLineEdit,
@@ -107,13 +108,21 @@ class KMeansPanel(QWidget):
         # --- Lưu kết quả ---
         self.export_csv_button = QPushButton("Xuất CSV")
         self.export_json_button = QPushButton("Xuất JSON")
-        for b in (self.export_csv_button, self.export_json_button):
+        self.export_elbow_button = QPushButton("Bảng Elbow")
+        self.export_compare_button = QPushButton("Bảng so sánh")
+        for b in (self.export_csv_button, self.export_json_button,
+                  self.export_elbow_button, self.export_compare_button):
             b.setProperty("secondary", True)
+        self.export_elbow_button.setToolTip("Xuất bảng K và WCSS của lần khảo sát Elbow gần nhất ra CSV")
+        self.export_compare_button.setToolTip("Xuất bảng so sánh thực nghiệm gần nhất ra CSV")
         export_box = QGroupBox("5. Lưu kết quả")
-        xrow = QHBoxLayout(export_box)
-        xrow.addWidget(self.export_csv_button)
-        xrow.addWidget(self.export_json_button)
+        xgrid = QGridLayout(export_box)
+        xgrid.addWidget(self.export_csv_button, 0, 0)
+        xgrid.addWidget(self.export_json_button, 0, 1)
+        xgrid.addWidget(self.export_elbow_button, 1, 0)
+        xgrid.addWidget(self.export_compare_button, 1, 1)
         self.set_export_enabled(False)
+        self.set_table_export_enabled(elbow=False, compare=False)
 
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
@@ -140,6 +149,10 @@ class KMeansPanel(QWidget):
     def set_export_enabled(self, enabled: bool) -> None:
         self.export_csv_button.setEnabled(enabled)
         self.export_json_button.setEnabled(enabled)
+
+    def set_table_export_enabled(self, *, elbow: bool, compare: bool) -> None:
+        self.export_elbow_button.setEnabled(elbow)
+        self.export_compare_button.setEnabled(compare)
 
     def config_kwargs(self) -> dict:
         return {
