@@ -64,7 +64,9 @@ src/clusterlab/
 tests/                   # test_clustering/, test_data/, test_integration/
 configs/app_config.json
 datasets/                # ba_cum.csv, khach_hang.csv
-scripts/                 # demo_core.py, make_datasets.py, build_exe.bat
+scripts/                 # demo_core.py, compare_init.py, benchmark.py, make_datasets.py, build_exe.bat
+docs/                    # huong_dan_su_dung.md
+CHANGELOG.md             # lịch sử thay đổi
 clusterlab.spec          # cấu hình PyInstaller
 run_clusterlab.py        # điểm vào khi đóng gói
 ```
